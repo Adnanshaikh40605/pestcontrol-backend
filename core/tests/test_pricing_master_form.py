@@ -46,6 +46,9 @@ class PricingMasterFormAPITests(TestCase):
         res = self.client.get('/api/v1/pricing-rates/options/')
         self.assertEqual(res.status_code, 200)
         self.assertIn('Integrated IPM', res.data['service_packages'])
+        # Curated Standard/Premium so Kitchen Only can be priced under each treatment.
+        self.assertIn('Cockroach Standard', res.data['service_packages'])
+        self.assertIn('Cockroach Premium', res.data['service_packages'])
         self.assertIn('4 Visits/Month', res.data['plan_types'])
         self.assertIn('Per month', res.data['billing_bases'])
         self.assertIn('Kitchen Only', res.data['area_keys'])

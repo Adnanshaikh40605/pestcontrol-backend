@@ -145,11 +145,36 @@ class PricingRateViewSet(viewsets.ModelViewSet):
             '5 BHK',
             '6 BHK',
         ]
+        # Standard / Premium are separate packages — always offer both so Kitchen
+        # Only (and other sizes) can be priced like 1 BHK under each treatment.
+        suggested_service_packages = [
+            'Cockroach Standard',
+            'Cockroach Premium',
+            'Bed Bugs',
+            'Termite Spot Treatment',
+            'Termite',
+            'Regular Rodent',
+            'Kill-Rodent System',
+            'Mosquito Cold Fogging',
+            'Mosquito Thermal Fogging',
+            'Wood Borer',
+            'General Pest Control',
+        ]
         stored_areas = distinct('area_key')
         area_keys = list(dict.fromkeys([*suggested_area_keys, *stored_areas]))
+        # Only inject curated packages on the unscoped form feed. City/plan-scoped
+        # calls drive the Rate Master tabs and must list only packages that exist.
+        stored_packages = distinct('service_package')
+        if region_id.isdigit() or plans:
+            service_packages = stored_packages
+        else:
+            service_packages = list(dict.fromkeys([
+                *suggested_service_packages,
+                *stored_packages,
+            ]))
 
         return response.Response({
-            'service_packages': distinct('service_package'),
+            'service_packages': service_packages,
             'plan_types': distinct('plan_type'),
             'billing_bases': distinct('billing_basis'),
             'area_keys': area_keys,
