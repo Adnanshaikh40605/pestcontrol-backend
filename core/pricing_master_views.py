@@ -133,10 +133,26 @@ class PricingRateViewSet(viewsets.ModelViewSet):
             )
             return sorted({v for v in values if v})
 
+        # Curated residential sizes always offered in Rate Master (website booking
+        # chips map to these exact area_key strings — include Kitchen Only).
+        suggested_area_keys = [
+            'Kitchen Only',
+            '1 RK',
+            '1 BHK',
+            '2 BHK',
+            '3 BHK',
+            '4 BHK',
+            '5 BHK',
+            '6 BHK',
+        ]
+        stored_areas = distinct('area_key')
+        area_keys = list(dict.fromkeys([*suggested_area_keys, *stored_areas]))
+
         return response.Response({
             'service_packages': distinct('service_package'),
             'plan_types': distinct('plan_type'),
             'billing_bases': distinct('billing_basis'),
+            'area_keys': area_keys,
             'property_categories': [
                 {'value': value, 'label': label}
                 for value, label in PricingPropertyCategory.choices

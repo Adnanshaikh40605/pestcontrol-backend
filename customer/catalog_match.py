@@ -82,6 +82,9 @@ NON_HOME_CATEGORIES = frozenset({
 
 _AREA_FROM_BHK = {
     'room': 'Room / Chawl',
+    'kitchen-only': 'Kitchen Only',
+    'kitchen_only': 'Kitchen Only',
+    'kitchen': 'Kitchen Only',
     '1rk': '1 RK',
     '1bhk': '1 BHK',
     '2bhk': '2 BHK',

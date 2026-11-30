@@ -29,6 +29,9 @@ PEST_TO_PACKAGE: list[tuple[str, str]] = [
 ]
 
 BHK_ALIASES = {
+    'kitchen only': 'Kitchen Only',
+    'kitchen-only': 'Kitchen Only',
+    'kitchen': 'Kitchen Only',
     '1 rk': '1 RK',
     '1rk': '1 RK',
     '1 bhk': '1 BHK',

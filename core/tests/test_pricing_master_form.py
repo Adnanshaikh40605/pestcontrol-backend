@@ -48,6 +48,8 @@ class PricingMasterFormAPITests(TestCase):
         self.assertIn('Integrated IPM', res.data['service_packages'])
         self.assertIn('4 Visits/Month', res.data['plan_types'])
         self.assertIn('Per month', res.data['billing_bases'])
+        self.assertIn('Kitchen Only', res.data['area_keys'])
+        self.assertIn('1 BHK', res.data['area_keys'])
 
     def test_options_endpoint_labels_area_segments_as_areas_not_services(self):
         """'Fogging' read as a service sitting in the Property category list."""

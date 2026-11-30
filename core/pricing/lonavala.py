@@ -133,6 +133,7 @@ LONAVALA_PRICING: dict[str, dict[str, dict[str, int]]] = {
 }
 
 LONAVALA_RESIDENTIAL_LOCATIONS = [
+    'Kitchen Only',
     '1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '5 BHK',
     '6 BHK', '7 BHK', '8 BHK', '9 BHK', '10 BHK',
 ]

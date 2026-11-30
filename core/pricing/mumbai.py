@@ -88,7 +88,14 @@ MUMBAI_PRICING: dict[str, dict[str, dict[str, int]]] = {
     },
 }
 
-MUMBAI_PROPERTY_LOCATIONS = ['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK']
+MUMBAI_PROPERTY_LOCATIONS = [
+    'Kitchen Only',
+    '1 RK',
+    '1 BHK',
+    '2 BHK',
+    '3 BHK',
+    '4 BHK',
+]
 
 MUMBAI_WOOD_BORER_LOCATIONS = [
     '1 Small Item / Door Frame',
