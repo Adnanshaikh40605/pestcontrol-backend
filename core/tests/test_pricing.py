@@ -9,8 +9,19 @@ from core.service_rates import compute_service_rate_info
 class PricingRegionTests(TestCase):
     def test_mumbai_default_region(self):
         self.assertEqual(pricing_region_for_city('Mumbai'), 'mumbai')
+        # No Pune PricingRegion yet → fall back to Mumbai rates.
         self.assertEqual(pricing_region_for_city('Pune'), 'mumbai')
         self.assertEqual(pricing_region_for_city(None), 'mumbai')
+
+    def test_pune_uses_own_region_when_rate_card_exists(self):
+        from core.models import City, PricingRegion, State
+
+        state, _ = State.objects.get_or_create(name='Maharashtra')
+        city, _ = City.objects.get_or_create(state=state, name='Pune')
+        PricingRegion.objects.create(
+            slug='pune', name='Pune', city=city, is_active=True, is_default=False,
+        )
+        self.assertEqual(pricing_region_for_city('Pune'), 'pune')
 
     def test_lonavala_region(self):
         self.assertEqual(pricing_region_for_city('Lonavala'), 'lonavala')

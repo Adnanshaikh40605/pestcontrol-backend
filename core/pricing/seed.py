@@ -131,6 +131,82 @@ def _seed_region(
     return created, skipped
 
 
+# Cities that get their own Rate Master tab. Pune uses the same 2026 chart as
+# Mumbai (imported separately); Lonavala keeps its own legacy card.
+PRICED_REGION_SPECS: tuple[dict[str, Any], ...] = (
+    {'slug': 'mumbai', 'name': 'Mumbai', 'city_name': 'Mumbai', 'is_default': True},
+    {'slug': 'lonavala', 'name': 'Lonavala', 'city_name': 'Lonavala', 'is_default': False},
+    {'slug': 'pune', 'name': 'Pune', 'city_name': 'Pune', 'is_default': False},
+)
+
+
+def ensure_pricing_region(
+    *,
+    slug: str,
+    name: str,
+    city_name: str | None = None,
+    is_default: bool = False,
+    PricingRegion: Any = None,
+    City: Any = None,
+) -> Any:
+    """Create/reactivate a PricingRegion so it appears in Rate Master city tabs."""
+    PricingRegion, _PricingRate, City = _models(
+        PricingRegion=PricingRegion,
+        City=City,
+    )
+    city = None
+    if city_name:
+        city = City.objects.filter(name__iexact=city_name).first()
+
+    region, created = PricingRegion.objects.get_or_create(
+        slug=slug,
+        defaults={
+            'name': name,
+            'city': city,
+            'is_default': is_default,
+            'is_active': True,
+        },
+    )
+    changed: list[str] = []
+    if not region.is_active:
+        region.is_active = True
+        changed.append('is_active')
+    if region.name != name:
+        region.name = name
+        changed.append('name')
+    if is_default and not region.is_default:
+        region.is_default = True
+        changed.append('is_default')
+    if city and region.city_id != city.id:
+        region.city = city
+        changed.append('city')
+    if changed:
+        region.save()
+    region._ensure_created = created  # type: ignore[attr-defined]
+    return region
+
+
+def ensure_priced_regions(
+    *,
+    PricingRegion: Any = None,
+    City: Any = None,
+) -> list[Any]:
+    """Ensure Mumbai, Lonavala, and Pune rate-card cities exist and are active."""
+    regions = []
+    for spec in PRICED_REGION_SPECS:
+        regions.append(
+            ensure_pricing_region(
+                slug=spec['slug'],
+                name=spec['name'],
+                city_name=spec.get('city_name'),
+                is_default=bool(spec.get('is_default')),
+                PricingRegion=PricingRegion,
+                City=City,
+            )
+        )
+    return regions
+
+
 def seed_pricing_master(
     *,
     PricingRegion: Any = None,
@@ -138,6 +214,7 @@ def seed_pricing_master(
     City: Any = None,
 ) -> dict[str, dict[str, int]]:
     """Import legacy Mumbai + Lonavala rates. Existing rows are never updated."""
+    ensure_priced_regions(PricingRegion=PricingRegion, City=City)
     mumbai_created, mumbai_skipped = _seed_region(
         slug='mumbai',
         name='Mumbai',
@@ -157,9 +234,12 @@ def seed_pricing_master(
         PricingRate=PricingRate,
         City=City,
     )
+    # Pune gets the 2026 master chart via import_rate_chart_2026 — not the
+    # legacy Mumbai table — so we only ensure the empty region shell here.
     return {
         'mumbai': {'created': mumbai_created, 'skipped': mumbai_skipped},
         'lonavala': {'created': lonavala_created, 'skipped': lonavala_skipped},
+        'pune': {'created': 0, 'skipped': 0},
     }
 
 

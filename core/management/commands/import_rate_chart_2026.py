@@ -36,8 +36,8 @@ from core.pricing.gst import gst_breakdown
 DATA_FILE = Path(__file__).resolve().parents[3] / 'core' / 'pricing' / 'data' / 'rate_chart_2026.csv'
 
 # The workbook's own header lists the cities this one card covers, so it applies
-# to every priced region rather than to Mumbai alone.
-DEFAULT_REGIONS = ('mumbai', 'lonavala')
+# to every priced region rather than to Mumbai alone. Pune shares Mumbai rates.
+DEFAULT_REGIONS = ('mumbai', 'lonavala', 'pune')
 
 SOURCE_NOTE = 'Master Rate Chart 2026 (v2026-09-07)'
 
@@ -109,15 +109,30 @@ class Command(BaseCommand):
             raise CommandError(f'{path} has no rows.')
 
         slugs = options['region'] or list(DEFAULT_REGIONS)
+        from core.pricing.seed import PRICED_REGION_SPECS, ensure_pricing_region
+
+        spec_by_slug = {s['slug']: s for s in PRICED_REGION_SPECS}
         regions = []
         for slug in slugs:
             try:
                 regions.append(PricingRegion.objects.get(slug=slug))
-            except PricingRegion.DoesNotExist as exc:
-                known = ', '.join(PricingRegion.objects.values_list('slug', flat=True))
-                raise CommandError(
-                    f'No pricing region {slug!r}. Known regions: {known or "none"}.'
-                ) from exc
+            except PricingRegion.DoesNotExist:
+                spec = spec_by_slug.get(slug)
+                if not spec:
+                    known = ', '.join(PricingRegion.objects.values_list('slug', flat=True))
+                    raise CommandError(
+                        f'No pricing region {slug!r}. Known regions: {known or "none"}.'
+                    )
+                region = ensure_pricing_region(
+                    slug=spec['slug'],
+                    name=spec['name'],
+                    city_name=spec.get('city_name'),
+                    is_default=bool(spec.get('is_default')),
+                )
+                self.stdout.write(self.style.WARNING(
+                    f'Created missing pricing region {region.slug!r} ({region.name}).'
+                ))
+                regions.append(region)
 
         dry_run = options['dry_run']
         with transaction.atomic():
