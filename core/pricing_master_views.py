@@ -96,6 +96,36 @@ class PricingRateViewSet(viewsets.ModelViewSet):
 
     permission_classes = [IsPricingAdmin]
 
+    def create(self, request, *args, **kwargs):
+        """
+        Rate Master "Add" is keyed by city + service + plan + area. Staff often
+        re-enter Kitchen Only (or any size) that already exists — UniqueTogether
+        then 400s with a message the CRM used to swallow. Upsert so Add updates
+        the existing row (and reactivates soft-deactivated ones) instead.
+        """
+        region = request.data.get('region')
+        service_package = str(request.data.get('service_package', '')).strip()
+        plan_type = str(request.data.get('plan_type', '')).strip()
+        area_key = str(request.data.get('area_key', '')).strip()
+        existing = None
+        if region not in (None, '') and service_package and plan_type and area_key:
+            existing = PricingRate.objects.filter(
+                region_id=region,
+                service_package=service_package,
+                plan_type=plan_type,
+                area_key=area_key,
+            ).first()
+
+        if existing is not None:
+            serializer = self.get_serializer(existing, data=request.data)
+            serializer.is_valid(raise_exception=True)
+            # perform_update → get_object() needs the detail URL pk.
+            self.kwargs['pk'] = existing.pk
+            self.perform_update(serializer)
+            return response.Response(serializer.data, status=status.HTTP_200_OK)
+
+        return super().create(request, *args, **kwargs)
+
     @action(detail=False, methods=['get'], url_path='options')
     def options_list(self, request):
         """

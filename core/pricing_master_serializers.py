@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueTogetherValidator
 
 from .models import PricingRate, PricingRateAuditLog, PricingRegion
 from .pricing.gst import rate_gst_payload
@@ -39,6 +40,16 @@ class PricingRateSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id', 'created_at', 'updated_at', 'updated_by', 'updated_by_name',
             'base_amount', 'gst_amount', 'total_with_gst',
+        ]
+        validators = [
+            UniqueTogetherValidator(
+                queryset=PricingRate.objects.all(),
+                fields=('region', 'service_package', 'plan_type', 'area_key'),
+                message=(
+                    'A rate already exists for this city + service + plan + area. '
+                    'Open it from the list and Edit, or change the area/service.'
+                ),
+            ),
         ]
 
     def _breakdown(self, obj):

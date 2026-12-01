@@ -87,6 +87,38 @@ class PricingMasterFormAPITests(TestCase):
         self.assertEqual(created.floor_amount, Decimal('3200.00'))
         self.assertEqual(created.billing_basis, 'Per visit')
 
+    def test_adding_an_existing_kitchen_only_rate_updates_instead_of_400(self):
+        """Pune Kitchen Only Add was failing on unique_together; upsert fixes it."""
+        existing = PricingRate.objects.create(
+            region=self.region,
+            service_package='Cockroach Standard',
+            plan_type='One Time Service',
+            area_key='Kitchen Only',
+            property_category='residential',
+            amount=Decimal('800.00'),
+            gst_percent=Decimal('18.00'),
+            price_includes_gst=True,
+            is_active=False,
+        )
+        res = self.client.post('/api/v1/pricing-rates/', {
+            'region': self.region.id,
+            'service_package': 'Cockroach Standard',
+            'plan_type': 'One Time Service',
+            'area_key': 'Kitchen Only',
+            'property_category': 'residential',
+            'amount': '950.00',
+            'floor_amount': None,
+            'billing_basis': '',
+            'gst_percent': '18.00',
+            'price_includes_gst': True,
+            'is_active': True,
+        }, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(res.data['id'], existing.id)
+        existing.refresh_from_db()
+        self.assertEqual(existing.amount, Decimal('950.00'))
+        self.assertTrue(existing.is_active)
+
     def test_floor_above_the_rate_is_rejected(self):
         """Otherwise the quoted price would start below the walk-away price."""
         res = self.client.patch(
